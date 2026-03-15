@@ -1,0 +1,504 @@
+<!-- MME/templates/analysis.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MME Analysis</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --text-main: #e2e8f0;
+            --text-sub: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #8b5cf6;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .card h2 {
+            margin: 0 0 14px 0;
+            font-size: 20px;
+        }
+
+        .muted {
+            color: var(--text-sub);
+            font-size: 13px;
+        }
+
+        .grid-8 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .metric {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .metric .k {
+            color: var(--text-sub);
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .metric .v {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .metric small {
+            display: block;
+            color: var(--text-sub);
+            margin-top: 6px;
+            font-size: 11px;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            color: var(--text-sub);
+            font-size: 12px;
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #2a3548;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.10);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar {
+            height: 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            min-width: 4px;
+        }
+
+        .btn, .link-btn, select {
+            border: 0;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            background: #0b1220;
+            border: 1px solid var(--border);
+            text-decoration: none;
+        }
+
+        .btn {
+            cursor: pointer;
+            background: var(--accent-blue);
+            border: none;
+        }
+
+        .flex {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .col {
+            flex: 1 1 480px;
+        }
+
+        .tiny {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>MME ANALYSIS</h1>
+        <div class="toolbar">
+            <a class="link-btn" href="/">대시보드</a>
+            <select id="daysSelect" onchange="refreshAnalysis()">
+                <option value="7">최근 7일</option>
+                <option value="14">최근 14일</option>
+                <option value="30" selected>최근 30일</option>
+                <option value="60">최근 60일</option>
+                <option value="90">최근 90일</option>
+            </select>
+            <button class="btn" onclick="refreshAnalysis()">새로고침</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>핵심 지표</h2>
+        <div class="grid-8">
+            <div class="metric"><div class="k">전체 이벤트</div><div class="v" id="m_total_events">-</div><small id="m_range"></small></div>
+            <div class="metric"><div class="k">진입 요청</div><div class="v" id="m_entry_requested">-</div></div>
+            <div class="metric"><div class="k">주문 접수</div><div class="v" id="m_entry_order_sent">-</div></div>
+            <div class="metric"><div class="k">포지션 확인</div><div class="v" id="m_position_confirmed">-</div></div>
+            <div class="metric"><div class="k">TP 설치</div><div class="v" id="m_tp_order_sent">-</div></div>
+            <div class="metric"><div class="k">SL 감시</div><div class="v" id="m_sl_armed">-</div></div>
+            <div class="metric"><div class="k">청산 주문</div><div class="v" id="m_exit_order_sent">-</div></div>
+            <div class="metric"><div class="k">청산 완료</div><div class="v" id="m_exit_finalized">-</div></div>
+        </div>
+    </div>
+
+    <div class="flex">
+        <div class="card col">
+            <h2>진행 퍼널</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>단계</th>
+                        <th>건수</th>
+                        <th>이전 단계 대비</th>
+                    </tr>
+                    </thead>
+                    <tbody id="funnelBody">
+                    <tr><td colspan="3" class="tiny">로딩 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card col">
+            <h2>이벤트 타입 분포</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>이벤트</th>
+                        <th>건수</th>
+                        <th>비중</th>
+                    </tr>
+                    </thead>
+                    <tbody id="eventTypeBody">
+                    <tr><td colspan="3" class="tiny">로딩 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex">
+        <div class="card col">
+            <h2>일자별 집계</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>일자</th>
+                        <th>전체</th>
+                        <th>진입요청</th>
+                        <th>주문접수</th>
+                        <th>포지션확인</th>
+                        <th>TP설치</th>
+                        <th>청산주문</th>
+                        <th>청산완료</th>
+                        <th>에러</th>
+                    </tr>
+                    </thead>
+                    <tbody id="dailyBody">
+                    <tr><td colspan="9" class="tiny">로딩 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card col">
+            <h2>상태 분포</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>상태</th>
+                        <th>건수</th>
+                        <th>비중</th>
+                    </tr>
+                    </thead>
+                    <tbody id="stateBody">
+                    <tr><td colspan="3" class="tiny">로딩 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>최근 이벤트 50건</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>시간</th>
+                    <th>이벤트</th>
+                    <th>사유</th>
+                    <th>상태</th>
+                    <th>방향</th>
+                    <th>수량</th>
+                    <th>가격</th>
+                    <th>엔트리</th>
+                    <th>TP</th>
+                    <th>EXIT</th>
+                </tr>
+                </thead>
+                <tbody id="recentBody">
+                <tr><td colspan="10" class="tiny">로딩 중...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function n(v) {
+        const x = Number(v);
+        return Number.isFinite(x) ? x : 0;
+    }
+
+    function pct(part, total) {
+        if (!total) return '-';
+        return `${((part / total) * 100).toFixed(1)}%`;
+    }
+
+    function setText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    }
+
+    function buildFunnel(summary) {
+        const rows = [
+            ['진입 요청', n(summary.entry_requested), null],
+            ['주문 접수', n(summary.entry_order_sent), n(summary.entry_requested)],
+            ['포지션 확인', n(summary.position_confirmed), n(summary.entry_order_sent)],
+            ['TP 설치', n(summary.tp_order_sent), n(summary.position_confirmed)],
+            ['SL 감시', n(summary.sl_armed), n(summary.tp_order_sent)],
+            ['청산 주문', n(summary.exit_order_sent), n(summary.sl_armed)],
+            ['청산 완료', n(summary.exit_finalized), n(summary.exit_order_sent)],
+        ];
+
+        const tbody = document.getElementById('funnelBody');
+        let html = '';
+        for (const [label, cnt, prev] of rows) {
+            html += `<tr>
+                <td><span class="pill">${label}</span></td>
+                <td>${cnt}</td>
+                <td>${prev === null ? '-' : pct(cnt, prev)}</td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function buildEventTypeTable(rows, totalEvents) {
+        const tbody = document.getElementById('eventTypeBody');
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="tiny">데이터 없음</td></tr>';
+            return;
+        }
+
+        let html = '';
+        const maxCnt = Math.max(...rows.map(r => n(r.cnt)), 1);
+        for (const row of rows) {
+            const width = Math.max(4, Math.round((n(row.cnt) / maxCnt) * 180));
+            html += `<tr>
+                <td>${row.event_type}</td>
+                <td>${row.cnt}</td>
+                <td>
+                    <div class="bar-wrap">
+                        <div class="bar" style="width:${width}px;"></div>
+                        <span>${pct(n(row.cnt), totalEvents)}</span>
+                    </div>
+                </td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function buildStateTable(rows, totalEvents) {
+        const tbody = document.getElementById('stateBody');
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="tiny">데이터 없음</td></tr>';
+            return;
+        }
+
+        let html = '';
+        const maxCnt = Math.max(...rows.map(r => n(r.cnt)), 1);
+        for (const row of rows) {
+            const width = Math.max(4, Math.round((n(row.cnt) / maxCnt) * 180));
+            html += `<tr>
+                <td>${row.state || '-'}</td>
+                <td>${row.cnt}</td>
+                <td>
+                    <div class="bar-wrap">
+                        <div class="bar" style="width:${width}px;"></div>
+                        <span>${pct(n(row.cnt), totalEvents)}</span>
+                    </div>
+                </td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function buildDailyTable(rows) {
+        const tbody = document.getElementById('dailyBody');
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="tiny">데이터 없음</td></tr>';
+            return;
+        }
+
+        let html = '';
+        for (const row of rows) {
+            html += `<tr>
+                <td>${row.ymd || '-'}</td>
+                <td>${n(row.total_events)}</td>
+                <td>${n(row.entry_requested)}</td>
+                <td>${n(row.entry_order_sent)}</td>
+                <td>${n(row.position_confirmed)}</td>
+                <td>${n(row.tp_order_sent)}</td>
+                <td>${n(row.exit_order_sent)}</td>
+                <td>${n(row.exit_finalized)}</td>
+                <td>${n(row.engine_loop_error)}</td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function buildRecentTable(rows) {
+        const tbody = document.getElementById('recentBody');
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" class="tiny">데이터 없음</td></tr>';
+            return;
+        }
+
+        let html = '';
+        for (const row of rows) {
+            const price = Number.isFinite(Number(row.price)) ? Number(row.price).toFixed(2) : '-';
+            html += `<tr>
+                <td>${row.event_time || '-'}</td>
+                <td>${row.event_type || '-'}</td>
+                <td>${row.reason || '-'}</td>
+                <td>${row.state || '-'}</td>
+                <td>${row.side || '-'}</td>
+                <td>${row.quantity ?? '-'}</td>
+                <td>${price}</td>
+                <td>${row.entry_order_no || '-'}</td>
+                <td>${row.tp_order_no || '-'}</td>
+                <td>${row.exit_order_no || '-'}</td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function refreshAnalysis() {
+        const days = document.getElementById('daysSelect').value;
+        fetch(`/api/analysis/summary?days=${days}`)
+            .then(r => r.json())
+            .then(d => {
+                if (d.status !== 'success') return;
+
+                const s = d.summary || {};
+                setText('m_total_events', n(s.total_events));
+                setText('m_entry_requested', n(s.entry_requested));
+                setText('m_entry_order_sent', n(s.entry_order_sent));
+                setText('m_position_confirmed', n(s.position_confirmed));
+                setText('m_tp_order_sent', n(s.tp_order_sent));
+                setText('m_sl_armed', n(s.sl_armed));
+                setText('m_exit_order_sent', n(s.exit_order_sent));
+                setText('m_exit_finalized', n(s.exit_finalized));
+
+                const first = s.first_event_time || '-';
+                const last = s.last_event_time || '-';
+                setText('m_range', `${first} ~ ${last}`);
+
+                buildFunnel(s);
+                buildEventTypeTable(d.event_type_counts || [], n(s.total_events));
+                buildStateTable(d.state_counts || [], n(s.total_events));
+                buildDailyTable(d.daily_stats || []);
+                buildRecentTable(d.recent || []);
+            })
+            .catch(() => {});
+    }
+
+    setInterval(refreshAnalysis, 10000);
+    window.onload = refreshAnalysis;
+</script>
+</body>
+</html>

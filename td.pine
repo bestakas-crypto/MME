@@ -1,0 +1,96 @@
+//@version=6
+indicator("MME Basis Trend Analyzer (K2I1!)", overlay=false, precision=2)
+
+// ==============================
+// [1] 설정값 및 시간 필터
+// ==============================
+maLen       = input.int(10, "Basis MA Period", minval=1)
+slopeLook   = input.int(3, "Slope Lookback", minval=1)
+slopeThresh = input.float(0.01, "Basis Slope Thresh %", step=0.005)
+indexTicker = input.string("KRX:KOSPI200", "Spot Index Ticker")
+
+// 웹훅/심볼 입력
+// 웹훅/심볼 입력
+webhookSecret = input.string("MY_SECRET", "Webhook Secret")
+// 기본값은 고정 문자열로, 실제 값은 syminfo.ticker로 덮어쓰기
+alertSymbolInput = input.string("K2I1!", "Alert Symbol")
+alertSymbol      = syminfo.ticker
+
+
+// Anchor 시간 필터
+curMin      = hour(time, "Asia/Seoul") * 60 + minute(time, "Asia/Seoul")
+anchorMin   = 8 * 60 + 45
+isAfterAnchor = curMin >= anchorMin
+
+// ==============================
+// [2] 데이터 수집 및 베이시스 계산
+// ==============================
+indexPrice = request.security(indexTicker, timeframe.period, close)
+realBasis  = close - indexPrice
+
+// 베이시스 이동평균 및 기울기
+basisMA      = ta.sma(realBasis, maLen)
+prevBasisMa  = basisMA[slopeLook]
+basisSlope   = (not na(prevBasisMa) and prevBasisMa != 0.0) ? (basisMA - prevBasisMa) / math.abs(prevBasisMa) * 100.0 : 0.0
+
+// ==============================
+// [3] 시각화 로직 (구도/비주얼 그대로 유지)
+// ==============================
+isBasisBull = basisSlope > slopeThresh
+isBasisBear = basisSlope < -slopeThresh
+
+// 0선 표시
+hline(0, "Zero Line", color=color.new(color.gray, 50), linestyle=hline.style_dashed)
+
+// 실시간 베이시스 영역
+basisAreaColor = color.new(#00ffff, 70)
+plot(realBasis, "Real-time Basis", color=basisAreaColor, style=plot.style_area)
+
+// 베이시스 이동평균선
+maColor = isBasisBull ? color.lime : isBasisBear ? color.red : color.white
+plot(basisMA, "Basis MA Trend", color=maColor, linewidth=3)
+
+// 배경색 레짐 바 (Anchor 시간 이후만)
+bgcolor(
+     isAfterAnchor
+         ? (isBasisBull ? color.new(color.lime, 90) : isBasisBear ? color.new(color.red, 90) : na)
+         : na
+)
+
+// 우측 정보 레이블
+var label infoLabel = na
+if barstate.islast
+    label.delete(infoLabel)
+    infoLabel := label.new(
+         bar_index, basisMA,
+         "Basis: " + str.tostring(realBasis, "#.##") + "pt\nSlope: " + str.tostring(basisSlope, "#.####") + "%",
+         color = maColor, textcolor = color.black, style = label.style_label_left
+    )
+
+// ==============================
+// [4] 레짐/사이드 & JSON 웹훅용 데이터
+// ==============================
+
+// 레짐 문자열 (단순: bull / bear / flat)
+// 레짐 문자열 (단순: bull / bear / flat)
+regime = not isAfterAnchor ? "off" : isBasisBull ? "bull" : isBasisBear ? "bear" : "flat"
+
+// 단순 사이드 코드 (레짐 기반)
+sideCode = regime == "bull" ? "1" : regime == "bear" ? "5" : "0"
+
+// 가격 MA / 기울기 (JSON 필드용, 시각화는 안 건드림)
+maLenPrice = 10
+ma10       = ta.sma(close, maLenPrice)
+priceSlope = (not na(ma10[3]) and ma10[3] != 0.0) ? (ma10 - ma10[3]) / math.abs(ma10[3]) * 100.0 : 0.0
+
+f_price(x) => str.tostring(x, format.mintick)
+barTime = str.format_time(time, "yyyy-MM-dd'T'HH:mm:ssXXX", syminfo.timezone)
+
+// JSON Payload 조립
+payload = "{\"source\":\"tradingview\",\"secret\":\"" + webhookSecret + "\",\"symbol\":\"" + alertSymbol + "\",\"regime\":\"" + regime + "\",\"side_code\":\"" + sideCode + "\",\"price_ma\":" + f_price(ma10) + ",\"price_slope\":" + str.tostring(priceSlope, "#.####") + ",\"basis\":" + str.tostring(realBasis, "#.##") + ",\"basis_ma\":" + str.tostring(basisMA, "#.##") + ",\"basis_slope\":" + str.tostring(basisSlope, "#.####") + ",\"close\":" + f_price(close) + ",\"bar_time\":\"" + barTime + "\"}"
+
+// ==============================
+// [5] 알림 발사 (봉 마감 시)
+// ==============================
+if isAfterAnchor and barstate.isconfirmed
+    alert(payload, alert.freq_once_per_bar_close)

@@ -1,0 +1,13 @@
+# .gitignore
+__pycache__/
+storage/*.db
+storage/*.db-wal
+storage/*.db-shm
+.env
+.env.secrets
+*.zip
+mmean/
+storage/
+__pycache__/
+reports/
+tests/

@@ -1,0 +1,688 @@
+<!-- MME/templates/index.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MME Dashboard</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --text-main: #e2e8f0;
+            --text-sub: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --accent-gray: #64748b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+        }
+
+        .badge-mode {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: var(--bg-dark);
+            border: 1px solid var(--accent-blue);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 20px;
+            color: var(--text-main);
+        }
+
+        .muted {
+            color: var(--text-sub);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        button, .link-btn {
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: 0.15s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:hover, .link-btn:hover { transform: translateY(-1px); }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+            transform: none;
+        }
+
+        .btn-buy { background: var(--accent-green); }
+        .btn-sell { background: var(--accent-red); }
+        .btn-exit { background: var(--accent-yellow); color: #111827; }
+        .btn-auto { background: var(--accent-purple); }
+        .btn-manual { background: var(--accent-gray); }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: var(--text-sub);
+            font-weight: 700;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0b1220;
+            color: var(--text-main);
+            outline: none;
+            font-size: 14px;
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            color: var(--text-sub);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .status-container {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: #10b981;
+            white-space: pre-wrap;
+            min-height: 120px;
+        }
+
+        .vol-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        .vol-item {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .vol-item .k {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .vol-item .v {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .vol-warmup { color: var(--accent-yellow); }
+        .vol-ready { color: var(--accent-green); }
+        .vol-high { color: var(--accent-red); }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            color: var(--text-sub);
+            font-size: 12px;
+            text-align: center;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 8px;
+            border-bottom: 1px solid #2a3548;
+            text-align: center;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .risk-input {
+            width: 84px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid #2d3b54;
+            background: #0f172a;
+            color: var(--text-main);
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .risk-input.qty { width: 56px; }
+
+        .risk-row-active {
+            background: rgba(56, 189, 248, 0.12);
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+        }
+
+        .risk-row-blocked {
+            background: rgba(239, 68, 68, 0.10);
+        }
+
+        .sub-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .tiny {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .log-table td, .log-table th {
+            font-size: 12px;
+        }
+
+        .log-table tbody td {
+            color: var(--text-main);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.10);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.30);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>MME DASHBOARD</h1>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <a class="link-btn" href="/analysis" style="background:#0b1220; border:1px solid var(--accent-blue); color:var(--accent-blue);">분석 화면</a>
+            <div id="modeBadge" class="badge-mode">MODE: LOADING...</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>System Control (Engine & Mode)</h2>
+        <div class="btn-group">
+            <button style="background:var(--accent-green)" onclick="sendMode('engine_on')">엔진 ON</button>
+            <button style="background:#475569" onclick="sendMode('engine_off')">엔진 OFF</button>
+            <button class="btn-auto" onclick="sendMode('auto')">AUTO 전환</button>
+            <button class="btn-manual" onclick="sendMode('manual')">MANUAL 전환</button>
+        </div>
+        <div class="params-grid" style="margin-top:20px;">
+            <div class="field">
+                <label>자동 진입 인터벌 (sec)</label>
+                <input id="auto_interval" type="number" value="{{ defaults.auto_interval }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Manual Execution</h2>
+        <div class="btn-group">
+            <button class="btn-buy" id="btnBuy" onclick="sendCmd('1')">매수 진입 (1)</button>
+            <button class="btn-sell" id="btnSell" onclick="btnConfirm('5')">매도 진입 (5)</button>
+            <button class="btn-exit" onclick="sendCmd('0')">강제 청산 (0)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Live Parameters</h2>
+        <div class="params-grid">
+            <div class="field">
+                <label>수량 (Qty)</label>
+                <input id="quantity" type="number" value="{{ defaults.quantity }}">
+            </div>
+            <div class="field">
+                <label>목표 익절 (KRW)</label>
+                <input id="target_profit_krw" type="number" value="{{ defaults.target_profit_krw }}">
+            </div>
+            <div class="field">
+                <label>허용 손절 (KRW)</label>
+                <input id="stop_loss_krw" type="number" value="{{ defaults.stop_loss_krw }}">
+            </div>
+            <div class="field">
+                <label>기준 종목 (Symbol)</label>
+                <input type="text" value="{{ defaults.symbol }}" disabled style="opacity:0.6;">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Volatility Monitor</h2>
+        <div class="muted">
+            현재는 변동성 수치를 참고용으로만 제공합니다. 손절가는 자동 조정되지 않으며, 사용자가 수동으로 판단하여 입력해야 합니다.
+        </div>
+
+        <div class="vol-grid">
+            <div class="vol-item"><div class="k">평균 고저폭 (avg_range)</div><div class="v" id="volAvgRange">-</div></div>
+            <div class="vol-item"><div class="k">변동성 레벨</div><div class="v" id="volLevel">-</div></div>
+            <div class="vol-item"><div class="k">상태</div><div class="v" id="volLabel">-</div></div>
+            <div class="vol-item"><div class="k">데이터 상태</div><div class="v" id="volWarm">-</div></div>
+            <div class="vol-item"><div class="k">버킷 / 윈도우</div><div class="v" id="volConfig">-</div></div>
+            <div class="vol-item"><div class="k">누적 봉 수</div><div class="v" id="volHistorySize">-</div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Adaptive Risk Setup (저장 전용 / 주문 미적용)</h2>
+        <div class="muted">
+            현재는 1단계 검증 기간입니다. 아래 설정은 저장 및 참고용으로만 사용되며 실제 주문값은 바뀌지 않습니다.
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>LV</th>
+                    <th>LABEL</th>
+                    <th>권장 QTY</th>
+                    <th>권장 익절(KRW)</th>
+                    <th>권장 손절(KRW)</th>
+                    <th>진입 차단</th>
+                </tr>
+                </thead>
+                <tbody id="riskTableBody"></tbody>
+            </table>
+        </div>
+        <div class="sub-actions">
+            <span class="tiny">현재 레벨 행은 자동 하이라이트 됩니다.</span>
+            <button style="background: var(--accent-blue);" onclick="saveRiskTable()">리스크 전략 저장</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Recent Trade Events (SQLite)</h2>
+        <div class="muted">
+            주문 요청, 주문 접수, 포지션 확인, TP 설치, SL 감시, 청산 주문, 청산 완료 등의 이벤트가 DB에 저장됩니다.
+        </div>
+        <div class="table-wrap">
+            <table class="log-table">
+                <thead>
+                <tr>
+                    <th>시간</th>
+                    <th>이벤트</th>
+                    <th>사유</th>
+                    <th>상태</th>
+                    <th>방향</th>
+                    <th>수량</th>
+                    <th>가격</th>
+                    <th>주문번호</th>
+                </tr>
+                </thead>
+                <tbody id="tradeLogBody">
+                <tr><td colspan="8" class="tiny" style="padding:14px;">로그 로딩 중...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="status-header">
+            <span>ENGINE STATUS MONITOR</span>
+            <span id="updateTime">Last Update: -</span>
+        </div>
+        <div id="stateBox" class="status-container">데이터 로드 중...</div>
+    </div>
+</div>
+
+<script>
+    const RISK_LABELS = {
+        "1": "VERY_LOW",
+        "2": "LOW",
+        "3": "LOW",
+        "4": "LOW_MID",
+        "5": "MID",
+        "6": "MID",
+        "7": "MID_HIGH",
+        "8": "HIGH",
+        "9": "VERY_HIGH",
+        "10": "EXTREME"
+    };
+
+    let riskTableDirty = false;
+    let riskTableInitialized = false;
+    let lastRiskSignature = "";
+    let currentVolLevel = 0;
+
+    function getParams() {
+        return {
+            quantity: document.getElementById('quantity').value,
+            target_profit_krw: document.getElementById('target_profit_krw').value,
+            stop_loss_krw: document.getElementById('stop_loss_krw').value,
+            auto_interval: document.getElementById('auto_interval').value
+        };
+    }
+
+    function sendCmd(key) {
+        const params = new URLSearchParams({ key, ...getParams() });
+        fetch('/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: params.toString()
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === 'blocked') alert('AUTO 모드 중에는 수동 진입이 차단됩니다.');
+            if (d.status === 'already_flat') alert('이미 포지션이 없습니다.');
+            refreshState();
+            refreshTradeLogs();
+        });
+    }
+
+    function btnConfirm(key) {
+        if (confirm('매도 진입을 실행하시겠습니까?')) sendCmd(key);
+    }
+
+    function sendMode(action) {
+        const params = new URLSearchParams({ action, ...getParams() });
+        fetch('/mode', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: params.toString()
+        }).then(() => {
+            refreshState();
+            refreshTradeLogs();
+        });
+    }
+
+    function fmtNumber(v, digits = 4) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return '-';
+        return n.toFixed(digits);
+    }
+
+    function setVolValue(id, text, extraClass = '') {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'v' + (extraClass ? ` ${extraClass}` : '');
+    }
+
+    function defaultRiskRow() {
+        return { qty: 1, tp: 150000, sl: 200000, block: false };
+    }
+
+    function buildRiskTable(tableData) {
+        const tbody = document.getElementById('riskTableBody');
+        if (!tbody) return;
+
+        let html = '';
+        for (let i = 1; i <= 10; i++) {
+            const row = (tableData && (tableData[String(i)] || tableData[i])) || defaultRiskRow();
+            html += `
+                <tr id="risk_row_${i}">
+                    <td>${i}</td>
+                    <td><span class="tag">${RISK_LABELS[String(i)] || '-'}</span></td>
+                    <td><input class="risk-input qty" type="number" id="risk_qty_${i}" value="${row.qty}"></td>
+                    <td><input class="risk-input" type="number" id="risk_tp_${i}" value="${row.tp}"></td>
+                    <td><input class="risk-input" type="number" id="risk_sl_${i}" value="${row.sl}"></td>
+                    <td><input type="checkbox" id="risk_block_${i}" ${row.block ? 'checked' : ''}></td>
+                </tr>
+            `;
+        }
+        tbody.innerHTML = html;
+
+        tbody.querySelectorAll('input').forEach((el) => {
+            el.addEventListener('input', () => { riskTableDirty = true; });
+            el.addEventListener('change', () => { riskTableDirty = true; });
+        });
+
+        riskTableInitialized = true;
+    }
+
+    function highlightRiskRow(level) {
+        for (let i = 1; i <= 10; i++) {
+            const row = document.getElementById(`risk_row_${i}`);
+            const checkbox = document.getElementById(`risk_block_${i}`);
+            if (!row) continue;
+
+            row.classList.remove('risk-row-active');
+            row.classList.remove('risk-row-blocked');
+
+            if (checkbox && checkbox.checked) row.classList.add('risk-row-blocked');
+            if (Number(level) === i) row.classList.add('risk-row-active');
+        }
+    }
+
+    function readRiskTableFromDom() {
+        const table = {};
+        for (let i = 1; i <= 10; i++) {
+            table[String(i)] = {
+                qty: document.getElementById(`risk_qty_${i}`)?.value || '1',
+                tp: document.getElementById(`risk_tp_${i}`)?.value || '150000',
+                sl: document.getElementById(`risk_sl_${i}`)?.value || '200000',
+                block: !!document.getElementById(`risk_block_${i}`)?.checked
+            };
+        }
+        return table;
+    }
+
+    function saveRiskTable() {
+        const table = readRiskTableFromDom();
+        fetch('/api/save_risk', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ table })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === 'success') {
+                riskTableDirty = false;
+                lastRiskSignature = JSON.stringify(d.table || {});
+                buildRiskTable(d.table || {});
+                highlightRiskRow(currentVolLevel);
+                alert('리스크 전략이 저장되었습니다.');
+            } else {
+                alert(`저장 실패: ${d.message || 'unknown_error'}`);
+            }
+        })
+        .catch(() => alert('리스크 전략 저장 중 오류가 발생했습니다.'));
+    }
+
+    function renderTradeLogs(rows) {
+        const tbody = document.getElementById('tradeLogBody');
+        if (!tbody) return;
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="tiny" style="padding:14px;">기록된 이벤트가 없습니다.</td></tr>';
+            return;
+        }
+
+        let html = '';
+        for (const row of rows) {
+            const orderNo = row.exit_order_no || row.tp_order_no || row.entry_order_no || '-';
+            const price = Number.isFinite(Number(row.price)) ? Number(row.price).toFixed(2) : '-';
+            html += `
+                <tr>
+                    <td>${row.event_time || '-'}</td>
+                    <td>${row.event_type || '-'}</td>
+                    <td>${row.reason || '-'}</td>
+                    <td>${row.state || '-'}</td>
+                    <td>${row.side || '-'}</td>
+                    <td>${row.quantity ?? '-'}</td>
+                    <td>${price}</td>
+                    <td>${orderNo}</td>
+                </tr>
+            `;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function refreshTradeLogs() {
+        fetch('/api/trade_logs?limit=30')
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') renderTradeLogs(d.rows || []);
+            })
+            .catch(() => {});
+    }
+
+    function refreshState() {
+        fetch('/api/state')
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('updateTime').textContent = `Last Update: ${new Date().toLocaleTimeString()}`;
+                document.getElementById('modeBadge').textContent = `MODE: ${d.trading_mode} / ENGINE: ${d.engine_enabled ? 'ON' : 'OFF'}`;
+
+                const manualLocked = d.auto_enabled || !d.engine_enabled;
+                document.getElementById('btnBuy').disabled = manualLocked;
+                document.getElementById('btnSell').disabled = manualLocked;
+
+                const vol = d.volatility || {};
+                const warm = !!vol.warm;
+                currentVolLevel = Number(vol.level || 0);
+
+                const avgRange = warm ? fmtNumber(vol.avg_range, 4) : '-';
+                const levelText = warm ? `${vol.level || 0} / 10` : '0 / 10';
+                const label = vol.label || 'WARMING_UP';
+                const configText = `${vol.bucket_sec || 5}s / ${vol.range_window || 20}봉`;
+                const historySize = `${vol.history_size || 0}`;
+
+                let labelClass = 'vol-ready';
+                if (!warm) labelClass = 'vol-warmup';
+                else if ((vol.level || 0) >= 8) labelClass = 'vol-high';
+
+                setVolValue('volAvgRange', avgRange, warm ? 'vol-ready' : 'vol-warmup');
+                setVolValue('volLevel', levelText, warm ? 'vol-ready' : 'vol-warmup');
+                setVolValue('volLabel', label, labelClass);
+                setVolValue('volWarm', warm ? 'READY' : '워밍업 중', warm ? 'vol-ready' : 'vol-warmup');
+                setVolValue('volConfig', configText);
+                setVolValue('volHistorySize', historySize);
+
+                const riskTable = d.risk_table || {};
+                const riskSignature = JSON.stringify(riskTable);
+                if (!riskTableInitialized || (!riskTableDirty && riskSignature !== lastRiskSignature)) {
+                    buildRiskTable(riskTable);
+                    lastRiskSignature = riskSignature;
+                }
+                highlightRiskRow(currentVolLevel);
+
+                const active = d.active_command || {};
+                const lines = [
+                    `▶ ENGINE_ACTIVE : ${d.engine_enabled ? 'RUNNING' : 'HALTED'}`,
+                    `▶ ENGINE_STATE  : ${d.state}`,
+                    `▶ TRADING_MODE  : ${d.trading_mode}`,
+                    `▶ AUTO_INTERVAL : ${d.auto_interval}s`,
+                    `-----------------------------------------`,
+                    `[VOLATILITY]`,
+                    ` WARM   : ${warm ? 'READY' : 'WARMING_UP'}`,
+                    ` LEVEL  : ${warm ? (vol.level || 0) : 0}/10`,
+                    ` LABEL  : ${label}`,
+                    ` RANGE  : ${avgRange}`,
+                    ` CONFIG : ${configText}`,
+                    `-----------------------------------------`,
+                    `[LAST WEBHOOK SIGNAL]`,
+                    ` REGIME : ${(d.last_webhook_regime || '-').toUpperCase()}`,
+                    ` SIDE   : ${d.last_webhook_side || '-'}`,
+                    ` SYMBOL : ${d.last_webhook_symbol || '-'}`,
+                    ` BAR_TS : ${d.last_webhook_bar_time || '-'}`,
+                    `-----------------------------------------`,
+                    `▶ TP_ORDER_NO   : ${d.tp_order_no || '-'}`,
+                    `▶ EXIT_ORDER_NO : ${d.last_exit_order_no || '-'}`,
+                    `▶ AUTO_EXEC_BAR : ${d.last_auto_exec_bar_time || '-'}`,
+                    `-----------------------------------------`,
+                    `[ACTIVE_COMMAND_SUMMARY]`,
+                    ` QTY : ${active.QUANTITY || '-'}`,
+                    ` SIDE: ${active.SIDE || '-'}`
+                ];
+                document.getElementById('stateBox').textContent = lines.join('\n');
+            })
+            .catch(() => {
+                document.getElementById('stateBox').textContent = '상태 조회 실패';
+            });
+    }
+
+    setInterval(refreshState, 1000);
+    setInterval(refreshTradeLogs, 5000);
+    window.onload = function () {
+        refreshState();
+        refreshTradeLogs();
+    };
+</script>
+</body>
+</html>
