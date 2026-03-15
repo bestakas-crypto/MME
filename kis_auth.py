@@ -37,11 +37,9 @@ def _split_account(acct: str):
 # ★ 여기만 본인 계정/키로 채워서 사용 ★
 #  - env나 config.config는 사용하지 않고, MME 전용으로 고정
 _HARDCODE_TRADING_ENV = "paper"  # "paper" or "live"
-_HARDCODE_KIS_API_KEY = "PS9EnICiZ3U3E1bAz3M7hMFoAnoFZLzz5KYc"
-_HARDCODE_KIS_API_SECRET = (
-    "MVhMQE/+IpJhBN7+gGmE7O1gOgmqd8nMjtBYBFPh/0pTbk4+EAy4OaFcvW4R04D0wCi7Pl/eZDwcVn1Mlepf5UBKYgcGZ5H3oiBmAdKPVoTwZkQf7tFIVCmxqX8DhT+KIh1i1o0IgYI63WLxMU6QiIN6GUZ8nscWK7iGPLRS8f/iKO4Y9Bo="
-)
-_HARDCODE_KIS_ACCOUNT = "60038900-03"  # CANO-ACNT_PRDT_CD
+_HARDCODE_KIS_API_KEY = ""
+_HARDCODE_KIS_API_SECRET = ""
+_HARDCODE_KIS_ACCOUNT = ""  # CANO-ACNT_PRDT_CD
 
 # trading env
 _env_name = _HARDCODE_TRADING_ENV.lower().strip()
